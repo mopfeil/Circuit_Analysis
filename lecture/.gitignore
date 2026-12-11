@@ -21,3 +21,6 @@ portfolio/
 
 # exam with solutions: never push
 exam/
+
+# Claude Code session files
+.claude/
