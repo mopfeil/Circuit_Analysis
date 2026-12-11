@@ -1,0 +1,182 @@
+<body>
+<div class="wrap">
+<header class="hero">
+  <div>
+    <div class="eyebrow">Electronic Circuit Design · Chapters 9 and 10</div>
+    <h1>Sampling &amp; ADC Explorer</h1>
+    <p class="lead">From a continuous voltage to numbers: sampling in time, quantization in amplitude, the noise both steps add (quantization noise and sampling-time jitter), and how oversampling and a digital filter win resolution back. The numbers follow the lecture: full scale 0 … 4 V, the capstone runs at f<sub>s</sub> = 5 Hz with 3 bits. Every plot follows the sliders.</p>
+  </div>
+  <canvas id="cv-hero" aria-label="A sine, its samples and the quantized values of a 3-bit converter"></canvas>
+</header>
+<section style="display:grid;gap:12px">
+  <div class="questions">
+    <a class="q" href="#disc"><span class="num">1</span><strong>Two discretizations</strong><span class="note">Sample in time, round in amplitude: S&amp;H staircase, codes, LSB.</span></a>
+    <a class="q" href="#alias"><span class="num">2</span><strong>Nyquist and aliasing</strong><span class="note">Above f<sub>s</sub>/2 a tone folds back. The 50 Hz hum becomes DC.</span></a>
+    <a class="q" href="#noise"><span class="num">3</span><strong>Quantization and jitter noise</strong><span class="note">6.02 N + 1.76 dB, −20 log(2π f σ<sub>j</sub>), and the trigger source.</span></a>
+    <a class="q" href="#over"><span class="num">4</span><strong>Oversampling and filtering</strong><span class="note">Sample fast, average, decimate: +3 dB per doubling, dither needed.</span></a>
+  </div>
+</section>
+
+<!-- ======================================================== 1 -->
+<section class="sec" id="disc">
+  <div class="sec-head"><div class="eyebrow">1 · Time and amplitude</div><h2>Two discretizations</h2></div>
+  <div class="grid2">
+    <div class="col">
+      <p>The S&amp;H stage takes one value every <span class="m">T<sub>s</sub> = 1/f<sub>s</sub></span> and holds it (violet staircase). The ADC replaces the held value by the number of its interval (orange):</p>
+      <p class="formula">LSB = V<sub>FS</sub> / 2<sup>N</sup>, &#160; D = ⌊V / LSB⌋</p>
+      <p>Read back as the bin centre <span class="m">(D + ½)·LSB</span>, the error stays within <span class="m">±½ LSB</span>. For a busy signal it behaves like noise with</p>
+      <p class="formula">e<sub>rms</sub> = LSB / √12</p>
+      <div class="cards one"><div class="card"><h3>Try</h3>
+        <p class="note">Start with the capstone: 3 bits, f<sub>s</sub> = 5 Hz, a 0.5 Hz sine. Raise N and watch the error shrink by half per bit. Then raise f towards f<sub>s</sub>/2 = 2.5 Hz: the samples still describe the sine, but only just. Above 2.5 Hz go to section 2.</p></div></div>
+    </div>
+    <div class="fig">
+      <div class="controls">
+        <div class="ctl"><label for="d-f">signal f</label><input type="range" id="d-f" min="0.05" max="12" step="0.05" value="0.5"><output id="d-f-o"></output></div>
+        <div class="ctl"><label for="d-fs">f<sub>s</sub></label><input type="range" id="d-fs" min="1" max="40" step="0.5" value="5"><output id="d-fs-o"></output></div>
+        <div class="ctl"><label for="d-bits">bits N</label><input type="range" id="d-bits" min="1" max="10" step="1" value="3"><output id="d-bits-o"></output></div>
+        <div class="ctl"><label for="d-a">amplitude</label><input type="range" id="d-a" min="0.1" max="2" step="0.05" value="1.5"><output id="d-a-o"></output></div>
+      </div>
+      <canvas id="cv-d" aria-label="Analog signal, sample and hold staircase, quantized staircase and the quantization error"></canvas>
+      <div class="readout" id="ro-d"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================== 2 -->
+<section class="sec" id="alias">
+  <div class="sec-head"><div class="eyebrow">2 · Nyquist</div><h2>Aliasing and the anti-aliasing filter</h2></div>
+  <div class="grid2">
+    <div class="col">
+      <p>The sampling theorem: a signal with no components at or above <span class="m">f<sub>s</sub>/2</span> is completely described by its samples. A component above it gives exactly the same samples as a lower one:</p>
+      <p class="formula">f<sub>alias</sub> = | f − k f<sub>s</sub> | ≤ f<sub>s</sub>/2</p>
+      <p>After sampling, nothing can tell the alias from a real signal. The only remedy is a low-pass <em>before</em> the S&amp;H. The capstone filter is an RC with <span class="m">f<sub>c</sub> = 2.34 Hz</span>; the 2nd-order option is a Butterworth with the same cut-off.</p>
+      <div class="cards one"><div class="card"><h3>Presets</h3>
+        <div class="seg" id="a-pre" role="group" aria-label="Aliasing presets">
+          <button type="button" data-v="0" aria-pressed="true">4 Hz → 1 Hz</button>
+          <button type="button" data-v="1" aria-pressed="false">50 Hz hum → DC</button>
+          <button type="button" data-v="2" aria-pressed="false">49 Hz → 1 Hz</button>
+          <button type="button" data-v="3" aria-pressed="false">2 Hz: fine</button>
+        </div>
+        <p class="note" id="a-pre-note"></p>
+      </div></div>
+    </div>
+    <div class="fig">
+      <div class="controls">
+        <div class="ctl"><label for="a-f">signal f</label><input type="range" id="a-f" min="0" max="60" step="0.1" value="4"><output id="a-f-o"></output></div>
+        <div class="ctl"><label for="a-fs">f<sub>s</sub></label><input type="range" id="a-fs" min="1" max="20" step="0.1" value="5"><output id="a-fs-o"></output></div>
+        <div class="ctl"><label for="a-ph">phase</label><input type="range" id="a-ph" min="0" max="360" step="5" value="30"><output id="a-ph-o"></output></div>
+        <span class="seglabel">filter</span>
+        <div class="seg" id="a-filt" role="group" aria-label="Anti-aliasing filter">
+          <button type="button" data-v="0" aria-pressed="true">none</button>
+          <button type="button" data-v="1" aria-pressed="false">RC, 2.34 Hz</button>
+          <button type="button" data-v="2" aria-pressed="false">2nd order</button>
+        </div>
+      </div>
+      <canvas id="cv-a-time" aria-label="Signal at the S&amp;H input, its samples and the alias sine through the samples"></canvas>
+      <canvas id="cv-a-fold" aria-label="Folding diagram: alias frequency versus input frequency"></canvas>
+      <div class="readout" id="ro-a"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================== 3 -->
+<section class="sec" id="noise">
+  <div class="sec-head"><div class="eyebrow">3 · Noise</div><h2>Quantization noise and sampling-time jitter</h2></div>
+  <div class="grid2">
+    <div class="col">
+      <p>Quantization of a full-scale sine:</p>
+      <p class="formula">SNR<sub>q</sub> = 6.02 N + 1.76 dB</p>
+      <p>Jitter: the sample is taken at <span class="m">t<sub>k</sub> + δ<sub>k</sub></span>. For <span class="m">x = A sin ωt</span> and <span class="m">sin ωδ ≈ ωδ</span>, <span class="m">cos ωδ ≈ 1</span>:</p>
+      <p class="formula">e<sub>k</sub> ≈ A ω δ<sub>k</sub> cos ωt<sub>k</sub></p>
+      <p class="formula">SNR<sub>j</sub> = −20 log<sub>10</sub>(2π f σ<sub>j</sub>)</p>
+      <p>Independent noises add in power; the effective number of bits is <span class="m">ENOB = (SNR − 1.76)/6.02</span>.</p>
+      <div class="cards one"><div class="card"><h3>Who triggers the sample?</h3>
+        <div class="seg" id="n-trig" role="group" aria-label="Trigger source">
+          <button type="button" data-v="0" aria-pressed="false">timer → S&amp;H (10 ns)</button>
+          <button type="button" data-v="1" aria-pressed="true">timer IRQ starts ADC (1 µs)</button>
+          <button type="button" data-v="2" aria-pressed="false">polling loop (20 µs)</button>
+        </div>
+        <p class="note">With the hardware trigger the hold capacitor freezes the value at the timer edge; the interrupt only reads the result later. Started by software, the interrupt latency becomes jitter of the sampling instant (exercise 9.7: 1 kHz, 12 bit).</p></div></div>
+    </div>
+    <div class="fig">
+      <div class="controls">
+        <div class="ctl"><label for="n-bits">bits N</label><input type="range" id="n-bits" min="2" max="16" step="1" value="12"><output id="n-bits-o"></output></div>
+        <div class="ctl"><label for="n-f">signal f</label><input type="range" id="n-f" min="0" max="500" step="1" value="200"><output id="n-f-o"></output></div>
+        <div class="ctl"><label for="n-fs">f<sub>s</sub></label><input type="range" id="n-fs" min="0" max="500" step="1" value="368"><output id="n-fs-o"></output></div>
+        <div class="ctl"><label for="n-jit">jitter σ<sub>j</sub></label><input type="range" id="n-jit" min="0" max="700" step="1" value="400"><output id="n-jit-o"></output></div>
+        <div class="ctl"><label for="n-a">amplitude</label><input type="range" id="n-a" min="0.05" max="2" step="0.01" value="2"><output id="n-a-o"></output></div>
+        <div class="ctl"><label for="n-nz">analog noise</label><input type="range" id="n-nz" min="0" max="2000" step="1" value="0"><output id="n-nz-o"></output></div>
+      </div>
+      <canvas id="cv-n-time" aria-label="Samples and the total error per sample, split into quantization and jitter"></canvas>
+      <canvas id="cv-n-spec" aria-label="Spectrum of the ADC output with the noise floor"></canvas>
+      <div class="readout" id="ro-n"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================== 4 -->
+<section class="sec" id="over">
+  <div class="sec-head"><div class="eyebrow">4 · Oversampling</div><h2>Sample fast, filter digitally, decimate</h2></div>
+  <div class="grid2">
+    <div class="col">
+      <p>The signal band is <span class="m">B = 1 kHz</span>. The quantization noise power <span class="m">LSB²/12</span> is spread evenly over <span class="m">0 … f<sub>s</sub>/2</span>. Sampling at <span class="m">f<sub>s</sub> = OSR · 2B</span> leaves only the fraction 1/OSR in the band; a digital low-pass removes the rest:</p>
+      <p class="formula">SNR = 6.02 N + 1.76 + 10 log<sub>10</sub> OSR</p>
+      <p>The simplest digital low-pass: average OSR consecutive samples and keep only every OSR-th result (decimation back to 2B). Noise rms drops by √OSR: 4 × faster = 1 bit more.</p>
+      <div class="cards one"><div class="card"><h3>Input</h3>
+        <div class="seg" id="o-in" role="group" aria-label="Input signal">
+          <button type="button" data-v="0" aria-pressed="true">sine 51 Hz</button>
+          <button type="button" data-v="1" aria-pressed="false">DC 1.30 V</button>
+        </div>
+        <p class="note" id="o-in-note"></p></div></div>
+    </div>
+    <div class="fig">
+      <div class="controls">
+        <div class="ctl"><label for="o-bits">bits N</label><input type="range" id="o-bits" min="2" max="12" step="1" value="6"><output id="o-bits-o"></output></div>
+        <div class="ctl"><label for="o-osr">OSR</label><input type="range" id="o-osr" min="0" max="8" step="1" value="4"><output id="o-osr-o"></output></div>
+        <div class="ctl"><label for="o-dith">dither (rms)</label><input type="range" id="o-dith" min="0" max="1.5" step="0.05" value="0"><output id="o-dith-o"></output></div>
+        <div class="ctl"><label for="o-a">amplitude</label><input type="range" id="o-a" min="0.1" max="2" step="0.05" value="1.8"><output id="o-a-o"></output></div>
+      </div>
+      <canvas id="cv-o-time" aria-label="Oversampled ADC samples, the averaged and decimated output and the ideal signal"></canvas>
+      <canvas id="cv-o-spec" aria-label="Spectrum of the oversampled ADC output with the signal band and the averaging filter"></canvas>
+      <div class="readout" id="ro-o"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================== 5 -->
+<section class="sec" id="sd">
+  <div class="sec-head"><div class="eyebrow">5 · A look inside</div><h2>Sigma-delta: one bit, many times</h2></div>
+  <div class="grid2">
+    <div class="col">
+      <p>The extreme case of oversampling: a 1-bit quantizer in a loop. The integrator adds the difference between input and fed-back bit, the comparator decides:</p>
+      <p class="formula">u<sub>k</sub> = u<sub>k−1</sub> + x − b<sub>k−1</sub>, &#160; b<sub>k</sub> = [u<sub>k</sub> ≥ ½]</p>
+      <p>The density of ones equals the input. Averaging M bits (the digital filter) gives a number with a resolution of <span class="m">1/M</span> of full scale. The integrator remembers every error and corrects it with the next bits.</p>
+      <div class="cards one"><div class="card"><h3>Try</h3>
+        <p class="note">x = 0.25 gives 0100 0100 …. Move x slowly: the pattern changes, the average follows. A plain 1-bit quantizer without the loop would give all zeros or all ones; averaging would gain nothing.</p></div></div>
+    </div>
+    <div class="fig">
+      <div class="controls">
+        <div class="ctl"><label for="s-x">input x</label><input type="range" id="s-x" min="0" max="1" step="0.005" value="0.25"><output id="s-x-o"></output></div>
+        <div class="ctl"><label for="s-m">average over M</label><input type="range" id="s-m" min="4" max="256" step="4" value="64"><output id="s-m-o"></output></div>
+      </div>
+      <canvas id="cv-s" aria-label="Integrator, bit stream and running average of a first-order sigma-delta modulator"></canvas>
+      <div class="readout" id="ro-s"></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="sum">
+  <div class="sec-head"><div class="eyebrow">Summary</div><h2>The formulas on one page</h2></div>
+  <dl class="sum">
+    <dt>Sampling theorem</dt><dd>all components below f<sub>s</sub>/2; alias f<sub>alias</sub> = |f − k f<sub>s</sub>|</dd>
+    <dt>Anti-aliasing</dt><dd>low-pass before the S&amp;H, interference × |H(f)| &lt; ½ LSB</dd>
+    <dt>Quantization</dt><dd>LSB = V<sub>FS</sub>/2<sup>N</sup>, e<sub>rms</sub> = LSB/√12, SNR = 6.02 N + 1.76 dB</dd>
+    <dt>Jitter</dt><dd>e ≈ ẋ·δ (sin x ≈ x), SNR<sub>j</sub> = −20 log<sub>10</sub>(2π f σ<sub>j</sub>)</dd>
+    <dt>Total, ENOB</dt><dd>SNR = −10 log<sub>10</sub> Σ 10<sup>−SNR<sub>i</sub>/10</sup>, ENOB = (SNR − 1.76)/6.02</dd>
+    <dt>Oversampling</dt><dd>OSR = f<sub>s</sub>/(2B), gain 10 log<sub>10</sub> OSR after a digital low-pass to B</dd>
+    <dt>Averaging</dt><dd>M samples: noise / √M, rate / M; needs a busy input or dither</dd>
+    <dt>Timer trigger</dt><dd>hardware timer → S&amp;H; the interrupt only reads the held result</dd>
+  </dl>
+  <footer>Companion page to chapters 9 (Sampling and Sample and Hold) and 10 (Analog-to-Digital Conversion) of the Electronic Circuit Design lecture. All curves are computed in the browser; the noise uses fixed seeds, so every view is reproducible.</footer>
+</section>
+</div>

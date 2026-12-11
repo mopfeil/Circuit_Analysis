@@ -16,7 +16,7 @@ low-pass filter in front of the analog-to-digital converter removes it.
 It has a second, more fundamental task: a sampling system with sample rate
 $f_s$ cannot distinguish a signal at frequency $f$ from one at
 $f \pm k f_s$. Everything above $f_s/2$ must be removed \emph{before}
-sampling; this is the anti-aliasing filter (chapter~\ref{ch:ADC} explains aliasing in
+sampling; this is the anti-aliasing filter (chapter~\ref{ch:SampleHold} explains aliasing in
 detail).
 \newline
 We start with the passive RC filter and the tools to describe it: complex
@@ -404,7 +404,7 @@ the values used in the capstone chapter: $R = \SI{6.8}{\kilo\ohm}$,
 $C = \SI{10}{\micro\farad}$.\newpage}
 
 \begin{description}
-\item[{\rot\bf Why filter before sampling? (preview of chapter~\ref{ch:ADC})}]~\\[-\lblskip]
+\item[{\rot\bf Why filter before sampling? (preview of chapter~\ref{ch:SampleHold})}]~\\[-\lblskip]
 \bi
 	\ite sampling theorem (Nyquist, Shannon \cite{shannon1949}): only frequencies below $f_s/2$ are reproduced correctly
 	\ite with $f_s = \SI{5}{\hertz}$: $f_s/2 = \SI{2.5}{\hertz}$ $\Rightarrow$ cutoff of the low-pass $f_c \approx \SI{2.5}{\hertz}$

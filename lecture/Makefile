@@ -12,7 +12,7 @@ else
 LATEXMK = latexmk -lualatex -interaction=nonstopmode -halt-on-error
 endif
 
-.PHONY: all script students slides falstad ch chapters pptx publish sync clean portfolio
+.PHONY: all script students slides falstad ch chapters combined pptx publish sync clean portfolio
 
 all: falstad script students slides
 
@@ -51,6 +51,19 @@ chapters:
 	  cp build/ch-$$c-students.pdf pdf/chapters/CircuitDesign_$${nn}_$${c}_Students.pdf && \
 	  cp build/ch-$$c-slides.pdf pdf/chapters/CircuitDesign_$${nn}_$${c}_Slides.pdf || exit 1; \
 	done
+
+# Several chapters in one slide PDF, e.g. for a lecture that covers two
+# chapters: make combined CHS="SampleHold ADC"
+# -> pdf/chapters/CircuitDesign_09-10_SampleHold_ADC_Slides.pdf
+CHS ?= SampleHold ADC
+COMB_LIST := $(shell echo $(CHS) | tr ' ' ',')
+COMB_NAME := $(shell echo $(CHS) | tr ' ' '_')
+COMB_NUMS := $(shell n=0; for a in $(CHAPTERS); do n=$$((n+1)); for c in $(CHS); do [ $$a = $$c ] && printf '%02d\n' $$n; done; done | sed -n '1p;$$p' | uniq | paste -sd-)
+
+combined:
+	mkdir -p pdf/chapters
+	$(LATEXMK) -outdir=build -jobname=comb-$(COMB_NAME)-slides -usepretex='\def\onlychapter{$(COMB_LIST)}' slides.tex
+	cp build/comb-$(COMB_NAME)-slides.pdf pdf/chapters/CircuitDesign_$(COMB_NUMS)_$(COMB_NAME)_Slides.pdf
 
 # Condensed PowerPoint deck: practical points and all Falstad examples,
 # from pptx/outline/*.json and the figures in slides.pdf (see pptx/README.md).

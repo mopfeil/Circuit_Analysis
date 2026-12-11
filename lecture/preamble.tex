@@ -115,3 +115,13 @@ title=\lstname % show the filename of files included with \lstinputlisting; also
 
 % Falstad text exports (examples/*.txt)
 \lstdefinelanguage{Falstad}{morecomment=[l]{\$}, sensitive=true}
+
+% cover title of a chapter PDF ("make chapters", "make combined"): every
+% included chapter writes \chaptertitleline{number}{title} to the aux file
+\makeatletter
+\newcommand{\coverskip}{1.2cm}% space below the logo on the slide cover
+\newcommand{\chaptertitleline}[2]{%
+  \ifdefined\onlychaptertitle
+    \g@addto@macro\onlychaptertitle{\\Chapter #1: #2}\gdef\coverskip{3mm}%
+  \else \gdef\onlychaptertitle{Chapter #1: #2}\fi}
+\makeatother

@@ -38,7 +38,7 @@ at the bridge). The previous chapters already treated some disturbances:
 the \SI{50}{\hertz} interference in series with the sensor and the lead
 resistance (chapter~\ref{ch:Bridges}), offset and bias currents
 (chapter~\ref{ch:OpAmps}), the anti-aliasing filter (chapter~\ref{ch:Filters})
-and quantization noise (chapter~\ref{ch:ADC}). Here they get their common
+and quantization noise (chapter~\ref{ch:SampleHold}). Here they get their common
 framework. Further reading: \cite{horowitz2015} (chapter~8, low-noise
 techniques), \cite{ott2009} (grounding, shielding, coupling),
 \cite{motchenbacher1993} (noise analysis), \cite{kester2005} and
@@ -236,7 +236,7 @@ mains add with their phases.}
 \item[{\rot\bf Signal-to-noise ratio}]~\\[-\lblskip]
 \keyeq{Signal-to-noise ratio}{$\displaystyle \mathrm{SNR} = 20\log_{10}\frac{V_\mathrm{signal,rms}}{V_\mathrm{noise,rms}}\,\mathrm{dB}$}
 \bi
-	\ite an ideal $N$-bit ADC with a full-scale sine: $\mathrm{SNR} = 6.02\,N + 1.76\dB$ (chapter~\ref{ch:ADC})
+	\ite an ideal $N$-bit ADC with a full-scale sine: $\mathrm{SNR} = 6.02\,N + 1.76\dB$ (chapter~\ref{ch:SampleHold})
 	\itee its quantization noise is $\LSB/\sqrt{12}$: capstone \SI{144}{\milli\volt}, 12 bit \SI{0.28}{\milli\volt}
 	\ite the analog noise should be smaller than the quantization noise -- otherwise the extra bits are wasted
 	\ite for a slow DC measurement (temperature) we compare the peak-to-peak noise with the LSB
@@ -900,7 +900,7 @@ reduces random noise.\newpage}
 \begin{description}
 \item[{\rot\bf Aliasing of noise and interference}]~\\[-\lblskip]
 \bi
-	\ite \SI{50}{\hertz} sampled at \SI{5}{\hertz} ($50 = 10\cdot f_s$): aliases to \SI{0}{\hertz} -- a constant error of unknown size (chapters~\ref{ch:Filters}, \ref{ch:ADC})
+	\ite \SI{50}{\hertz} sampled at \SI{5}{\hertz} ($50 = 10\cdot f_s$): aliases to \SI{0}{\hertz} -- a constant error of unknown size (chapters~\ref{ch:Filters}, \ref{ch:SampleHold})
 	\ite white noise: all noise up to the bandwidth of the amplifier folds into $0 \ldots f_s/2$
 	\itee without filter: noise bandwidth some \SI{10}{\kilo\hertz} instead of \SI{3.68}{\hertz}: $\sqrt{10000/3.68} = 50$ times more noise in the samples
 	\ite the anti-aliasing filter limits the noise bandwidth as well -- one more reason to place it \textbf{before} the S\&H

@@ -1,220 +1,382 @@
 {
-  "chapter": "Sample and Hold",
-  "file": "SampleHold",
-  "number": 9,
-  "subtitle": "Freeze the filtered signal at a defined instant while the ADC converts",
-  "takeaways": [
-    "C_{H} window: droop sets the minimum, acquisition the max",
-    "Settle to ½ LSB: t_{acq} ≈ 0.69·(N+1)·τ ≤ t_{track}",
-    "Buffer both sides: follower, switch, C_{H}, follower"
-  ],
-  "slides": [
+ "chapter": "Sampling and Sample and Hold",
+ "file": "SampleHold",
+ "number": 9,
+ "subtitle": "Discretize in time and amplitude: Nyquist, quantization and jitter noise, oversampling, and the S&H circuit",
+ "takeaways": [
+  "Filter above f_{s}/2 before the S&H; SNR 6.02N+1.76 dB, jitter −20log(2πfσ_{j})",
+  "Oversample and average: +10·log OSR; let a timer trigger the S&H",
+  "C_{H} window: droop sets the minimum, acquisition (≈0.69·(N+1)·τ) the maximum"
+ ],
+ "slides": [
+  {
+   "type": "points",
+   "section": "From Continuous to Discrete",
+   "title": "Two discretizations",
+   "bullets": [
+    "Time: one sample every T_{s} = 1/f_{s} → Nyquist and aliasing",
+    "Amplitude: round to 2^{N} levels → quantization noise",
+    "A wandering sampling instant (jitter) adds a third error",
+    "Interactive companion: html/Sampling_ADC_Explorer.html"
+   ],
+   "rule": null,
+   "figure": "two-discretizations-1.png",
+   "falstad": [],
+   "notes": "Chain: anti-aliasing low-pass → S&H (time) → quantizer (amplitude) → digital filter. This chapter: sampling, quantization, noise, oversampling, S&H circuit; chapter 10 builds the converters."
+  },
+  {
+   "type": "points",
+   "section": "Sampling and Aliasing",
+   "title": "Sampling theorem and aliasing",
+   "bullets": [
+    "All input components must lie below the Nyquist frequency f_{s}/2",
+    "Applies to noise and interference too, not only to the wanted signal",
+    "Too-high frequencies fold back into 0 … f_{s}/2 and look like real signals",
+    "Capstone f_{s} = 5 Hz: 4 Hz → 1 Hz, 49 Hz → 1 Hz, 50 Hz → 0 Hz (DC!)"
+   ],
+   "rule": "f_{alias} = |f − k·f_{s}|, k chosen so that f_{alias} ≤ f_{s}/2",
+   "figure": "folding-1.png",
+   "falstad": [],
+   "notes": "Show the folding plot: every input frequency lands somewhere in the pass band. After sampling no processing can tell an alias from a real component. The 4 Hz / 1 Hz sample picture is in section Sampling and Aliasing."
+  },
+  {
+   "type": "example",
+   "section": "Sampling and Aliasing",
+   "title": "Falstad: sampling 50 Hz hum",
+   "figure": "aliasing-1.png",
+   "falstad": [
     {
-      "type": "points",
-      "section": "Why Sample and Hold?",
-      "title": "Why sample and hold?",
-      "bullets": [
-        "Defines the sampling instant t_{k} = k·T_{s}",
-        "Keeps the voltage constant while the ADC converts",
-        "Without S&H: |dV/dt|_{max}·t_{conv} < ½ LSB, e.g. 12 bit: f < 3.9 Hz",
-        "With S&H only the aperture time counts (nanoseconds)",
-        "Capstone: f_{s} = 5 Hz, 3-bit flash ADC, 0 to 4 V, LSB 0.5 V"
-      ],
-      "rule": null,
-      "figure": null,
-      "falstad": [],
-      "notes": "Position in the chain: sensor, anti-aliasing low-pass, S&H, ADC. The 12-bit example (t_{conv} = 10 µs, 2 V amplitude) is worked in section Why Sample and Hold?. Even a flash converter needs a defined instant so the display does not flicker."
-    },
-    {
-      "type": "points",
-      "section": "The Track-and-Hold Principle",
-      "title": "Switch and hold capacitor",
-      "bullets": [
-        "Clock high: switch closed, C_{H} follows V_{in} (track)",
-        "Clock low: switch open, C_{H} keeps its charge (hold)",
-        "Capstone clock: 5 Hz, duty cycle 10 %: track 20 ms, hold 180 ms",
-        "Errors: acquisition, aperture/jitter, pedestal, droop"
-      ],
-      "rule": "Held value = V_{in} at the end of the track phase",
-      "figure": "switch-and-hold-capacitor-1.png",
-      "falstad": [],
-      "notes": "Strictly this is a track-and-hold; the names are used interchangeably. R_{S} contains source resistance, switch R_{on} and the 1 kΩ that limits the op-amp charging current. The terms diagram is in section The Track-and-Hold Principle."
-    },
-    {
-      "type": "example",
-      "section": "The Track-and-Hold Principle",
-      "title": "Falstad: basic sample and hold",
-      "figure": "timing-diagram-1.png",
-      "falstad": [
-        {"name": "sh_basic", "hint": "Watch Vhold step once per 200 ms at the falling clock edge"}
-      ],
-      "observe": [
-        "Output is a staircase, one step per sampling period",
-        "Held values about 5 mV below V_{in}: C_{H} lags a rising input",
-        "Change the duty cycle of the clock rail and watch the track window"
-      ],
-      "notes": "V_{in} = 2 V + 1.5 V·sin(2π·0.5 Hz·t), R_{S} = 1 kΩ, C_{H} = 1 µF. Held values 2.094, 2.956, 3.452 V and so on. The lag is slope × τ = 4.7 V/s × 1 ms."
-    },
-    {
-      "type": "points",
-      "section": "Analog Switches",
-      "title": "Analog switches",
-      "bullets": [
-        "nMOS switch: R_{on} grows as V_{in} approaches V_{G} − V_{th}",
-        "Transmission gate: nMOS + pMOS in parallel, almost constant R_{on}",
-        "Parts: CD4066, 74HC4066 (R_{on} ≈ 50 to 300 Ω), DG4xx; off leakage pA to nA",
-        "Falstad Analog Switch: closed above 2.5 V, R_{on} 20 Ω, R_{off} 10 GΩ"
-      ],
-      "rule": null,
-      "figure": "cmos-transmission-gate-1.png",
-      "falstad": [],
-      "notes": "The Falstad switch has no charge injection and no leakage; we add them as discrete elements later. The 1 kΩ series resistor limits the charging current and keeps the op-amp stable with the large capacitive load."
-    },
-    {
-      "type": "points",
-      "section": "Designing the Hold Capacitor",
-      "title": "Acquisition: settle to ½ LSB",
-      "bullets": [
-        "Charging: τ = (R_{S} + R_{on})·C_{H}, worst case a full-scale step",
-        "N = 3: 2.77·τ; N = 8: 6.2·τ; N = 12: 9.0·τ; N = 16: 11.8·τ",
-        "Design rule: t_{acq} ≤ t_{track}, upper limit for C_{H}",
-        "Capstone: τ = 1.02 ms, t_{acq} = 2.83 ms ≪ 20 ms"
-      ],
-      "rule": "t_{acq} = τ·ln(2^{N+1}) ≈ 0.69·(N+1)·τ",
-      "figure": null,
-      "falstad": [
-        {"name": "sh_acquisition", "hint": "4 V step: 2.53 V after τ, 3.75 V (½ LSB below) after 2.83 ms"}
-      ],
-      "notes": "Use a time constant of a few percent of the track window; the rest is reserve for op-amp settling and tolerances. Derivation in section Designing the Hold Capacitor; Exercise 9.1."
-    },
-    {
-      "type": "points",
-      "section": "Designing the Hold Capacitor",
-      "title": "Droop: losing charge in hold",
-      "bullets": [
-        "Leakage: open switch, dielectric, buffer bias current, PCB surface",
-        "Droop rate dV_{H}/dt = I_{leak}/C_{H}",
-        "t_{hold}: worst case the whole period T_{s} − t_{track}",
-        "Design rule gives the lower limit for C_{H}"
-      ],
-      "rule": "C_{H} ≥ I_{leak}·t_{hold}/ΔV_{max}",
-      "figure": "droop-losing-charge-in-the-hold-phase-1.png",
-      "falstad": [],
-      "notes": "Real leakage is pA to nA, so the lower limit is usually far away. The capstone allows ΔV_{max} = LSB/10 = 50 mV."
-    },
-    {
-      "type": "example",
-      "section": "Designing the Hold Capacitor",
-      "title": "Falstad: too small, right, too large",
-      "figure": null,
-      "falstad": [
-        {"name": "sh_capsize", "hint": "3 V input, 50 nA leakage: compare 10 nF, 1 µF and 100 µF"}
-      ],
-      "observe": [
-        "10 nF: charges fully, but droops 3.00 V → 2.10 V per hold",
-        "1 µF: 3.00 V → 2.99 V, the right choice",
-        "100 µF: only 18 % per sample, 1.88 V after five samples"
-      ],
-      "notes": "The leakage is exaggerated to make droop visible. A too large capacitor turns the S&H into a low-pass filter. Exercise 9.2."
-    },
-    {
-      "type": "recipe",
-      "section": "Designing the Hold Capacitor",
-      "title": "Design recipe: hold capacitor",
-      "steps": [
-        "Track window t_{track} = D·T_{s} (capstone: 5 Hz, 10 %: 20 ms)",
-        "Upper limit: C_{H} ≤ t_{track}/((R_{S} + R_{on})·ln 2^{N+1}) = 7.1 µF",
-        "Lower limit: C_{H} ≥ I_{leak}·t_{hold}/ΔV_{max} = 36 nF (10 nA, 50 mV)",
-        "Pick the geometric middle: C_{H} = 1 µF, safety factor ≈ 7 each side",
-        "Use PP, PS film or C0G; never electrolytic capacitors"
-      ],
-      "figure": null,
-      "notes": "Capstone result: R_{S} = 1 kΩ, C_{H} = 1 µF film, t_{acq} = 2.8 ms, droop 1.8 mV at 10 nA. Electrolytics leak in the µA range. Dielectric absorption makes the held voltage creep back; film capacitors show little of it."
-    },
-    {
-      "type": "points",
-      "section": "Errors of a Real Sample and Hold",
-      "title": "Charge injection (pedestal)",
-      "bullets": [
-        "Clock step couples through C_{gd} onto the hold node",
-        "C_{gd} = 10 pF, 5 V: −49.5 mV with 1 nF, −0.5 mV with 100 nF",
-        "Constant part can be calibrated, signal-dependent part cannot",
-        "Remedies: larger C_{H}, transmission gate, dummy switch"
-      ],
-      "rule": "ΔV_{ped} = −ΔV_{clk}·C_{gd}/(C_{gd} + C_{H}) ≈ −Q_{inj}/C_{H}",
-      "figure": "charge-injection-pedestal-1.png",
-      "falstad": [
-        {"name": "sh_pedestal", "hint": "2 V input: Vhold_1n drops to 1.9505 V, Vhold_100n to 1.9995 V"}
-      ],
-      "notes": "Falstad models only the coupling capacitance, not the channel charge. Exercise 9.4."
-    },
-    {
-      "type": "points",
-      "section": "Errors of a Real Sample and Hold",
-      "title": "Feedthrough, aperture and jitter",
-      "bullets": [
-        "Feedthrough: C_{ds} of the open switch couples V_{in} to C_{H}",
-        "Aperture delay: constant, only shifts the sampling instant",
-        "Aperture jitter: error ΔV = (dV/dt)·t_{j}; 12 bit, 1 MHz: t_{j} < 19 ps",
-        "Dielectric absorption: held voltage creeps back"
-      ],
-      "rule": "Full-scale sine: t_{j} < 1/(2π·f·2^{N})",
-      "figure": null,
-      "falstad": [],
-      "notes": "Jitter is why fast converters need clean clocks. For the 5 Hz capstone a millisecond of jitter is harmless, see Exercise 9.6."
-    },
-    {
-      "type": "example",
-      "section": "The Buffered Sample and Hold",
-      "title": "Falstad: why both buffers?",
-      "figure": null,
-      "falstad": [
-        {"name": "sh_buffered", "hint": "Compare Vout_unbuf with the buffered output over one period"}
-      ],
-      "observe": [
-        "Unbuffered (R_{i} 10 kΩ, R_{L} 100 kΩ): 2.425 V after track, 0.401 V at end",
-        "Buffered: 3.000 V during the whole period",
-        "Input buffer supplies the charge, output buffer draws none"
-      ],
-      "notes": "The unbuffered circuit fails three ways: divider between source and load, slow charging, discharge through the load. Use a FET-input op-amp as output buffer; its bias current adds to I_{leak}. Exercise 9.3."
-    },
-    {
-      "type": "example",
-      "section": "The Buffered Sample and Hold",
-      "title": "Falstad: sampling a ramp",
-      "figure": "sampling-a-ramp-1.png",
-      "falstad": [
-        {"name": "sh_staircase", "hint": "Triangle 0 to 4 V at 0.5 Hz: count the 0.8 V steps"}
-      ],
-      "observe": [
-        "Steps 0.08, 0.88, 1.68, 2.48, 3.28 V: 4 V/s × 0.2 s = 0.8 V",
-        "0.8 V > 1 LSB (0.5 V): consecutive samples skip codes",
-        "Not an S&H error: the input is too fast for f_{s}"
-      ],
-      "notes": "Clock rail: square, 5 Hz, 2.5 V amplitude, 2.5 V offset, duty cycle 0.1. Such fast signals must be removed by the anti-aliasing filter. Exercise 9.5."
-    },
-    {
-      "type": "points",
-      "section": "The Buffered Sample and Hold",
-      "title": "Practical hints",
-      "bullets": [
-        "Rail-to-rail output for 0 to 4 V on 5 V; FET input for the output buffer",
-        "Guard ring around the hold node against surface leakage",
-        "Integrated S&H (LF398, AD783): only C_{H} external",
-        "SAR and sigma-delta ADCs sample internally: driver must settle in t_{acq}"
-      ],
-      "rule": null,
-      "figure": null,
-      "falstad": [],
-      "notes": "The LF398 data sheet has acquisition time and droop curves versus C_{H}, a good illustration. Microcontroller SAR inputs sample with a few pF; the same t_{acq} = τ·ln 2^{N+1} calculation limits the source resistance."
+     "name": "alias50",
+     "hint": "Compare the 5 Hz and 4.9 Hz S&H outputs; change the 50 Hz phase"
     }
-  ],
-  "exercises": [
-    "Exercise 9.1: Choosing the hold capacitor for f_{s} = 5 Hz",
-    "Exercise 9.2: Droop and a too large capacitor",
-    "Exercise 9.3: Unbuffered sample and hold",
-    "Exercise 9.4: Pedestal error",
-    "Exercise 9.5: Ramp input and step size",
-    "Exercise 9.6: Aperture jitter"
-  ]
+   ],
+   "observe": [
+    "f_{s} = 5 Hz: every sample is 2.14 V instead of 2 V, a constant hidden offset",
+    "f_{s} = 4.9 Hz: the samples beat slowly at 1 Hz, the error becomes visible",
+    "Change the hum phase: the offset at 5 Hz moves between 1.5 V and 2.5 V"
+   ],
+   "notes": "Input is 2 V DC plus 0.5 V of 50 Hz hum. Point out that nothing on the display looks wrong at 5 Hz: the error is invisible. Calculation of the 2.14 V is in Exercise 10.1."
+  },
+  {
+   "type": "recipe",
+   "section": "Sampling and Aliasing",
+   "title": "Design recipe: anti-aliasing filter",
+   "steps": [
+    "Choose f_{s} from the signal bandwidth; Nyquist frequency is f_{s}/2",
+    "Place a low-pass before the S&H with f_{c} ≈ f_{s}/2 (capstone 2.34 Hz)",
+    "Require: interference amplitude × |H(f)| < ½ LSB (better ¼ LSB)",
+    "1st order gives f_{c}/f (−20 dB/dec), 2nd order (f_{c}/f)^{2} (−40 dB/dec)",
+    "Not enough? Raise the order or oversample to widen the gap to f_{s}/2"
+   ],
+   "figure": "anti-aliasing-filter-1.png",
+   "notes": "At 50 Hz the 1st-order filter gives −26.6 dB (factor 21), 2nd-order Butterworth −53 dB. The filter must sit before the S&H: after sampling the damage is done."
+  },
+  {
+   "type": "points",
+   "section": "Quantization",
+   "title": "Resolution, LSB and quantization error",
+   "bullets": [
+    "Code D = floor(V_{in}/LSB), limited to 0 … 2^{N}−1",
+    "Capstone: 3 bit, 4 V full scale → LSB = 0.5 V, codes 000 … 111",
+    "Error 0 … 1 LSB with thresholds at k·LSB; ±½ LSB if shifted by ½ LSB",
+    "Test at the bin centres 0.25 V, 0.75 V, … 3.75 V, never at a threshold",
+    "Ideal SNR = 6.02·N + 1.76 dB: every extra bit gives 6 dB"
+   ],
+   "rule": "LSB = V_{FS}/2^{N}",
+   "figure": "transfer-characteristic-1.png",
+   "falstad": [],
+   "notes": "Typical values: 10 bit at 3.3 V gives 3.2 mV, 16 bit at 5 V gives 76 µV. The SNR derivation (LSB/√12 noise) is in section Quantization."
+  },
+  {
+   "type": "example",
+   "section": "Quantization",
+   "title": "Falstad: quantization made visible",
+   "figure": "quantization-error-1.png",
+   "falstad": [
+    {
+     "name": "quant_error",
+     "hint": "Watch V_{in} and the DAC staircase V_{q} on the scope"
+    }
+   ],
+   "observe": [
+    "3-bit flash ADC followed by an R-2R DAC turns the code back into D·0.5 V",
+    "The gap V_{in} − V_{q} always stays between 0 V and 0.5 V (sawtooth)",
+    "Read examples: 1.8 V → 1.5 V, 3.98 V → 3.5 V"
+   ],
+   "notes": "Input is a 0–4 V triangle at 0.25 Hz. The sawtooth figure is the error the scope shows. Exercise 10.2 uses this circuit."
+  },
+  {
+   "type": "points",
+   "section": "Sampling-Time Jitter",
+   "title": "Jitter noise with sin x ≈ x",
+   "bullets": [
+    "Sample at t_{k}+δ_{k}: error ≈ slope × δ_{k}",
+    "x = A·sin ωt, sin ωδ ≈ ωδ: e_{k} ≈ A·ω·δ_{k}·cos ωt_{k}",
+    "rms: e_{rms} = A·ω·σ_{j}/√2, signal A/√2: amplitude cancels",
+    "12 bit (74 dB): σ_{j} ≤ 32 ns at 1 kHz, 32 ps at 1 MHz",
+    "Noise powers add; ENOB = (SNR − 1.76)/6.02"
+   ],
+   "rule": "SNR_{j} = −20·log_{10}(2π·f·σ_{j})",
+   "figure": "a-wrong-instant-is-a-wrong-value-1.png",
+   "falstad": [],
+   "notes": "Derivation via the addition theorem with cos ωδ ≈ 1 and sin ωδ ≈ ωδ. Capstone: 2.5 Hz, 1 ms software jitter: 36 dB > 19.8 dB of 3 bit, harmless. Example: 12 bit, 20 kHz, 5 ns → 64.0 dB, total 63.6 dB, ENOB 10.3. Exercise 9.7."
+  },
+  {
+   "type": "points",
+   "section": "Oversampling and Digital Filtering",
+   "title": "Oversampling and averaging",
+   "bullets": [
+    "Noise power LSB^{2}/12 spreads over 0 … f_{s}/2; OSR = f_{s}/(2B)",
+    "Digital low-pass to B removes the rest: +3 dB per doubling of f_{s}",
+    "Average M samples, keep every M-th: noise /√M, rate /M",
+    "Needs a busy input or ½ … 1 LSB of dither; DC alone gains nothing",
+    "Simple analog filter suffices: only f > f_{s} − B folds into the band"
+   ],
+   "rule": "SNR = 6.02·N + 1.76 dB + 10·log_{10} OSR",
+   "figure": "where-the-quantization-noise-lives-1.png",
+   "falstad": [],
+   "notes": "Microcontroller: 12 bit at 16 kS/s, average 16 → 1 kS/s with ≈14 bit. Averaging over exactly 20 ms removes 50 Hz. Nyquist-rate AAF for 74 dB between 1 and 1.5 kHz would need order 21; at f_s = 64 kHz a 2nd-order filter gives 60 dB."
+  },
+  {
+   "type": "points",
+   "section": "Why Sample and Hold?",
+   "title": "Why sample and hold?",
+   "bullets": [
+    "Defines the sampling instant t_{k} = k·T_{s}",
+    "Keeps the voltage constant while the ADC converts",
+    "Without S&H: |dV/dt|_{max}·t_{conv} < ½ LSB, e.g. 12 bit: f < 3.9 Hz",
+    "With S&H only the aperture time counts (nanoseconds)",
+    "Capstone: f_{s} = 5 Hz, 3-bit flash ADC, 0 to 4 V, LSB 0.5 V"
+   ],
+   "rule": null,
+   "figure": null,
+   "falstad": [],
+   "notes": "Position in the chain: sensor, anti-aliasing low-pass, S&H, ADC. The 12-bit example (t_{conv} = 10 µs, 2 V amplitude) is worked in section Why Sample and Hold?. Even a flash converter needs a defined instant so the display does not flicker."
+  },
+  {
+   "type": "points",
+   "section": "The Track-and-Hold Principle",
+   "title": "Switch and hold capacitor",
+   "bullets": [
+    "Clock high: switch closed, C_{H} follows V_{in} (track)",
+    "Clock low: switch open, C_{H} keeps its charge (hold)",
+    "Capstone clock: 5 Hz, duty cycle 10 %: track 20 ms, hold 180 ms",
+    "Errors: acquisition, aperture/jitter, pedestal, droop"
+   ],
+   "rule": "Held value = V_{in} at the end of the track phase",
+   "figure": "switch-and-hold-capacitor-1.png",
+   "falstad": [],
+   "notes": "Strictly this is a track-and-hold; the names are used interchangeably. R_{S} contains source resistance, switch R_{on} and the 1 kΩ that limits the op-amp charging current. The terms diagram is in section The Track-and-Hold Principle."
+  },
+  {
+   "type": "example",
+   "section": "The Track-and-Hold Principle",
+   "title": "Falstad: basic sample and hold",
+   "figure": "timing-diagram-1.png",
+   "falstad": [
+    {
+     "name": "sh_basic",
+     "hint": "Watch Vhold step once per 200 ms at the falling clock edge"
+    }
+   ],
+   "observe": [
+    "Output is a staircase, one step per sampling period",
+    "Held values about 5 mV below V_{in}: C_{H} lags a rising input",
+    "Change the duty cycle of the clock rail and watch the track window"
+   ],
+   "notes": "V_{in} = 2 V + 1.5 V·sin(2π·0.5 Hz·t), R_{S} = 1 kΩ, C_{H} = 1 µF. Held values 2.094, 2.956, 3.452 V and so on. The lag is slope × τ = 4.7 V/s × 1 ms."
+  },
+  {
+   "type": "points",
+   "section": "Analog Switches",
+   "title": "Analog switches",
+   "bullets": [
+    "nMOS switch: R_{on} grows as V_{in} approaches V_{G} − V_{th}",
+    "Transmission gate: nMOS + pMOS in parallel, almost constant R_{on}",
+    "Parts: CD4066, 74HC4066 (R_{on} ≈ 50 to 300 Ω), DG4xx; off leakage pA to nA",
+    "Falstad Analog Switch: closed above 2.5 V, R_{on} 20 Ω, R_{off} 10 GΩ"
+   ],
+   "rule": null,
+   "figure": "cmos-transmission-gate-1.png",
+   "falstad": [],
+   "notes": "The Falstad switch has no charge injection and no leakage; we add them as discrete elements later. The 1 kΩ series resistor limits the charging current and keeps the op-amp stable with the large capacitive load."
+  },
+  {
+   "type": "points",
+   "section": "Designing the Hold Capacitor",
+   "title": "Acquisition: settle to ½ LSB",
+   "bullets": [
+    "Charging: τ = (R_{S} + R_{on})·C_{H}, worst case a full-scale step",
+    "N = 3: 2.77·τ; N = 8: 6.2·τ; N = 12: 9.0·τ; N = 16: 11.8·τ",
+    "Design rule: t_{acq} ≤ t_{track}, upper limit for C_{H}",
+    "Capstone: τ = 1.02 ms, t_{acq} = 2.83 ms ≪ 20 ms"
+   ],
+   "rule": "t_{acq} = τ·ln(2^{N+1}) ≈ 0.69·(N+1)·τ",
+   "figure": null,
+   "falstad": [
+    {
+     "name": "sh_acquisition",
+     "hint": "4 V step: 2.53 V after τ, 3.75 V (½ LSB below) after 2.83 ms"
+    }
+   ],
+   "notes": "Use a time constant of a few percent of the track window; the rest is reserve for op-amp settling and tolerances. Derivation in section Designing the Hold Capacitor; Exercise 9.1."
+  },
+  {
+   "type": "points",
+   "section": "Designing the Hold Capacitor",
+   "title": "Droop: losing charge in hold",
+   "bullets": [
+    "Leakage: open switch, dielectric, buffer bias current, PCB surface",
+    "Droop rate dV_{H}/dt = I_{leak}/C_{H}",
+    "t_{hold}: worst case the whole period T_{s} − t_{track}",
+    "Design rule gives the lower limit for C_{H}"
+   ],
+   "rule": "C_{H} ≥ I_{leak}·t_{hold}/ΔV_{max}",
+   "figure": "droop-losing-charge-in-the-hold-phase-1.png",
+   "falstad": [],
+   "notes": "Real leakage is pA to nA, so the lower limit is usually far away. The capstone allows ΔV_{max} = LSB/10 = 50 mV."
+  },
+  {
+   "type": "example",
+   "section": "Designing the Hold Capacitor",
+   "title": "Falstad: too small, right, too large",
+   "figure": null,
+   "falstad": [
+    {
+     "name": "sh_capsize",
+     "hint": "3 V input, 50 nA leakage: compare 10 nF, 1 µF and 100 µF"
+    }
+   ],
+   "observe": [
+    "10 nF: charges fully, but droops 3.00 V → 2.10 V per hold",
+    "1 µF: 3.00 V → 2.99 V, the right choice",
+    "100 µF: only 18 % per sample, 1.88 V after five samples"
+   ],
+   "notes": "The leakage is exaggerated to make droop visible. A too large capacitor turns the S&H into a low-pass filter. Exercise 9.2."
+  },
+  {
+   "type": "recipe",
+   "section": "Designing the Hold Capacitor",
+   "title": "Design recipe: hold capacitor",
+   "steps": [
+    "Track window t_{track} = D·T_{s} (capstone: 5 Hz, 10 %: 20 ms)",
+    "Upper limit: C_{H} ≤ t_{track}/((R_{S} + R_{on})·ln 2^{N+1}) = 7.1 µF",
+    "Lower limit: C_{H} ≥ I_{leak}·t_{hold}/ΔV_{max} = 36 nF (10 nA, 50 mV)",
+    "Pick the geometric middle: C_{H} = 1 µF, safety factor ≈ 7 each side",
+    "Use PP, PS film or C0G; never electrolytic capacitors"
+   ],
+   "figure": null,
+   "notes": "Capstone result: R_{S} = 1 kΩ, C_{H} = 1 µF film, t_{acq} = 2.8 ms, droop 1.8 mV at 10 nA. Electrolytics leak in the µA range. Dielectric absorption makes the held voltage creep back; film capacitors show little of it."
+  },
+  {
+   "type": "points",
+   "section": "Errors of a Real Sample and Hold",
+   "title": "Charge injection (pedestal)",
+   "bullets": [
+    "Clock step couples through C_{gd} onto the hold node",
+    "C_{gd} = 10 pF, 5 V: −49.5 mV with 1 nF, −0.5 mV with 100 nF",
+    "Constant part can be calibrated, signal-dependent part cannot",
+    "Remedies: larger C_{H}, transmission gate, dummy switch"
+   ],
+   "rule": "ΔV_{ped} = −ΔV_{clk}·C_{gd}/(C_{gd} + C_{H}) ≈ −Q_{inj}/C_{H}",
+   "figure": "charge-injection-pedestal-1.png",
+   "falstad": [
+    {
+     "name": "sh_pedestal",
+     "hint": "2 V input: Vhold_1n drops to 1.9505 V, Vhold_100n to 1.9995 V"
+    }
+   ],
+   "notes": "Falstad models only the coupling capacitance, not the channel charge. Exercise 9.4."
+  },
+  {
+   "type": "points",
+   "section": "Errors of a Real Sample and Hold",
+   "title": "Feedthrough, aperture and jitter",
+   "bullets": [
+    "Feedthrough: C_{ds} of the open switch couples V_{in} to C_{H}",
+    "Aperture delay: constant, only shifts the sampling instant",
+    "Aperture jitter: error ΔV = (dV/dt)·t_{j}; 12 bit, 1 MHz: t_{j} < 19 ps",
+    "Dielectric absorption: held voltage creeps back"
+   ],
+   "rule": "Full-scale sine: t_{j} < 1/(2π·f·2^{N})",
+   "figure": null,
+   "falstad": [],
+   "notes": "Jitter is why fast converters need clean clocks. For the 5 Hz capstone a millisecond of jitter is harmless, see Exercise 9.6."
+  },
+  {
+   "type": "example",
+   "section": "The Buffered Sample and Hold",
+   "title": "Falstad: why both buffers?",
+   "figure": null,
+   "falstad": [
+    {
+     "name": "sh_buffered",
+     "hint": "Compare Vout_unbuf with the buffered output over one period"
+    }
+   ],
+   "observe": [
+    "Unbuffered (R_{i} 10 kΩ, R_{L} 100 kΩ): 2.425 V after track, 0.401 V at end",
+    "Buffered: 3.000 V during the whole period",
+    "Input buffer supplies the charge, output buffer draws none"
+   ],
+   "notes": "The unbuffered circuit fails three ways: divider between source and load, slow charging, discharge through the load. Use a FET-input op-amp as output buffer; its bias current adds to I_{leak}. Exercise 9.3."
+  },
+  {
+   "type": "example",
+   "section": "The Buffered Sample and Hold",
+   "title": "Falstad: sampling a ramp",
+   "figure": "sampling-a-ramp-1.png",
+   "falstad": [
+    {
+     "name": "sh_staircase",
+     "hint": "Triangle 0 to 4 V at 0.5 Hz: count the 0.8 V steps"
+    }
+   ],
+   "observe": [
+    "Steps 0.08, 0.88, 1.68, 2.48, 3.28 V: 4 V/s × 0.2 s = 0.8 V",
+    "0.8 V > 1 LSB (0.5 V): consecutive samples skip codes",
+    "Not an S&H error: the input is too fast for f_{s}"
+   ],
+   "notes": "Clock rail: square, 5 Hz, 2.5 V amplitude, 2.5 V offset, duty cycle 0.1. Such fast signals must be removed by the anti-aliasing filter. Exercise 9.5."
+  },
+  {
+   "type": "points",
+   "section": "The Buffered Sample and Hold",
+   "title": "Timer-triggered S&H removes software jitter",
+   "bullets": [
+    "Timer IRQ starts the ADC in software: latency → σ_{j} ≈ 1 µs",
+    "Timer output triggers the hold directly: value frozen at the edge",
+    "Conversion and read-out IRQ may vary: only finish before next sample",
+    "1 kHz signal: 44 dB (7 bit) with software, 84 dB with the timer"
+   ],
+   "rule": null,
+   "figure": null,
+   "falstad": [],
+   "notes": "The hold capacitor decouples when the signal is measured from when the number is processed. Use the ADC's hardware trigger input and collect results by EOC interrupt or DMA. Exercise 9.7."
+  },
+  {
+   "type": "points",
+   "section": "The Buffered Sample and Hold",
+   "title": "Practical hints",
+   "bullets": [
+    "Rail-to-rail output for 0 to 4 V on 5 V; FET input for the output buffer",
+    "Guard ring around the hold node against surface leakage",
+    "Integrated S&H (LF398, AD783): only C_{H} external",
+    "SAR and sigma-delta ADCs sample internally: driver must settle in t_{acq}"
+   ],
+   "rule": null,
+   "figure": null,
+   "falstad": [],
+   "notes": "The LF398 data sheet has acquisition time and droop curves versus C_{H}, a good illustration. Microcontroller SAR inputs sample with a few pF; the same t_{acq} = τ·ln 2^{N+1} calculation limits the source resistance."
+  }
+ ],
+ "exercises": [
+  "Exercise 9.1: Choosing the hold capacitor for f_{s} = 5 Hz",
+  "Exercise 9.2: Droop and a too large capacitor",
+  "Exercise 9.3: Unbuffered sample and hold",
+  "Exercise 9.4: Pedestal error",
+  "Exercise 9.5: Ramp input and step size",
+  "Exercise 9.6: Aperture jitter",
+  "Exercise 9.7: Jitter noise, timer trigger and oversampling"
+ ]
 }

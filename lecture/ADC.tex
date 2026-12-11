@@ -5,261 +5,12 @@
 % ladder 8 x 1 kOhm from 4 V, Ck = (Vin > k*0.5 V), LEDs with 330 Ohm
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\section{Sampling and Aliasing}
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\nsl{An analog-to-digital converter (ADC) does two things: it samples the
-signal in time, and it quantizes each sample in amplitude. Both steps lose
-information, and both losses can be controlled by design. This section
-deals with sampling: how fast must we sample, and what happens if the
-signal contains frequencies that are too high for the sampling rate? The
-answer is the sampling theorem of Nyquist and Shannon \cite{shannon1949}.
-Its practical consequence is a filter that every sampled system needs in
-front of the S\&H stage: the anti-aliasing low-pass.\newpage}
-
-\begin{description}
-\item[{\rot\bf The sampling theorem}]~\\[-\lblskip]
-\bi
-	\ite a signal is sampled at the instants $t_k = k\,T_s$ with the sampling frequency $f_s = 1/T_s$
-\ei
-\keyeq{Sampling theorem (Nyquist--Shannon)}{A signal that contains no frequencies at or above
-$f_s/2$ is completely determined by its samples taken at the rate $f_s$.
-$f_s/2$ is called the \textbf{Nyquist frequency}.}
-\bi
-	\ite the condition is $f_\mathrm{max} < f_s/2$, i.e.\ more than two samples per period of the fastest component
-	\ite it applies to \textbf{every} component of the input, also to noise and interference
-	\ite capstone: $f_s = \SI{5}{\hertz}$ $\Rightarrow$ only components below \SI{2.5}{\hertz} are allowed
-\ei
-\nsl{The theorem says that the original signal can be reconstructed from
-its samples, provided that the band limit is respected. If the condition
-is violated, the samples are still taken, but they are the samples of a
-different, lower frequency. No processing after the sampler can tell the
-two cases apart.}
-\os{\newpage}
-
-\item[{\rot\bf Aliasing}]~\\[-\lblskip]
-\begin{center}
-\begin{tikzpicture}
-\begin{axis}[width=12cm,height=4.4cm,xmin=0,xmax=2,ymin=-1.3,ymax=1.3,
-	xlabel={$t$ / s},axis lines=left,font=\scriptsize,ytick={-1,0,1},
-	xtick={0,0.2,...,2.0},xticklabel style={/pgf/number format/fixed},
-	legend style={at={(1,1.12)},anchor=south east,draw=none,fill=none},legend columns=3]
-\addplot[rwucyan,domain=0:2,samples=400] {cos(deg(2*pi*4*x))};
-\addlegendentry{signal \SI{4}{\hertz}}
-\addplot[rwuviolet,thick,dashed,domain=0:2,samples=100] {cos(deg(2*pi*x))};
-\addlegendentry{alias \SI{1}{\hertz}}
-\addplot[only marks,mark=*,mark size=2pt,black,domain=0:2,samples=11] {cos(deg(2*pi*4*x))};
-\addlegendentry{samples at \SI{5}{\hertz}}
-\end{axis}
-\end{tikzpicture}
-\end{center}
-\bi
-	\ite a \SI{4}{\hertz} cosine sampled at \SI{5}{\hertz} gives the same samples as a \SI{1}{\hertz} cosine
-\ei
-\keyeq{Alias frequency}{$\displaystyle f_\mathrm{alias} = |f - k\,f_s|$, \quad with the integer $k$ that makes $f_\mathrm{alias} \leq f_s/2$}
-\os{\newpage}
-
-\item[{\rot\bf Folding}]~\\[-\lblskip]
-\begin{center}
-\begin{tikzpicture}
-\begin{axis}[width=11cm,height=4cm,xmin=0,xmax=21,ymin=0,ymax=3,
-	xlabel={input frequency $f$ / Hz},ylabel={$f_\mathrm{alias}$ / Hz},axis lines=left,font=\scriptsize,
-	xtick={0,2.5,5,7.5,10,12.5,15,17.5,20},ytick={0,2.5}]
-\addplot[rwuviolet,thick] coordinates {(0,0) (2.5,2.5) (5,0) (7.5,2.5) (10,0) (12.5,2.5) (15,0) (17.5,2.5) (20,0) (21,1)};
-\fill[rwucyan!25] (axis cs:0,0) rectangle (axis cs:2.5,2.9);
-\node[font=\tiny,anchor=north] at (axis cs:1.25,2.9) {pass band};
-\end{axis}
-\end{tikzpicture}
-\end{center}
-\bi
-	\ite every frequency is folded into the range $0 \ldots f_s/2$
-	\ite $f_s = \SI{5}{\hertz}$: \SI{4}{\hertz} $\to$ \SI{1}{\hertz}; \SI{12}{\hertz} $\to$ \SI{2}{\hertz}; \SI{49}{\hertz} $\to$ \SI{1}{\hertz}; \SI{50}{\hertz} $\to$ \SI{0}{\hertz}
-	\ite after sampling an alias cannot be distinguished from a real signal component
-\ei
-\os{\newpage}
-
-\item[{\rot\bf The 50 Hz problem}]~\\[-\lblskip]
-\bi
-	\ite mains interference (\SI{50}{\hertz}) is coupled into every sensor cable
-	\ite capstone: $f_s = \SI{5}{\hertz}$ $\Rightarrow$ $f_\mathrm{alias} = |\SI{50}{\hertz} - 10\cdot\SI{5}{\hertz}| = \SI{0}{\hertz}$
-	\bi
-		\itee every sample sees the 50 Hz sine at the same phase
-		\itee the result is a \textbf{constant DC offset} that biases every reading
-		\itee its size depends on the (random) phase: anywhere between $-\hat V$ and $+\hat V$
-		\itee nothing on the display looks wrong: the error is invisible
-	\ei
-	\ite with $f_s = \SI{4.9}{\hertz}$ the alias is $|\SI{50}{\hertz}-10\cdot\SI{4.9}{\hertz}| = \SI{1}{\hertz}$: a slow beat
-	\ite \textbf{the anti-aliasing low-pass in front of the S\&H stage is mandatory}
-\ei
-\nsl{Because $f_s$ is an integer fraction of the mains frequency, the
-interference is sampled at the same point of its period every time. The
-digital system sees a perfectly stable value, shifted by an unknown
-amount. With a slightly different sampling rate the same interference
-would show up as a slow oscillation of the readings, which is at least
-visible. The only remedy is to remove the interference before sampling.}
-\os{\newpage}
-
-\item[{\rot\bf Falstad: sampling 50 Hz hum}]~\\[-\lblskip]
-\bi
-	\ite input: \SI{2}{\volt} DC (the wanted signal) plus \SI{0.5}{\volt} at \SI{50}{\hertz}
-	\ite two S\&H stages ($R = \SI{1}{\kilo\ohm}$, $C_H = \SI{100}{\nano\farad}$, track window \SI{1}{\milli\second})
-	\bi
-		\itee $f_s = \SI{5}{\hertz}$: every sample is \SI{2.14}{\volt}: an offset of \SI{0.14}{\volt}
-		\itee $f_s = \SI{4.9}{\hertz}$: \SI{2.14}{\volt}, \SI{2.50}{\volt}, \SI{2.14}{\volt}, \SI{1.58}{\volt}, \ldots: a \SI{1}{\hertz} sine
-	\ei
-	\ite change the phase of the \SI{50}{\hertz} source: the offset at \SI{5}{\hertz} changes between \SI{1.5}{\volt} and \SI{2.5}{\volt}
-\ei
-\falstad{alias50}
-\nsl{The track window is only \SI{1}{\milli\second} here, so that the hold
-capacitor can follow the \SI{50}{\hertz} signal ($\tau =
-\SI{0.1}{\milli\second}$). The held value is the input at the end of the
-window, $t = \SI{1}{\milli\second}$:
-$\SI{2}{\volt} + \SI{0.5}{\volt}\cdot\sin(2\pi\cdot\SI{50}{\hertz}\cdot
-\SI{1}{\milli\second} - \SI{1.8}{\degree}) = \SI{2.14}{\volt}$, where
-\SI{1.8}{\degree} is the phase lag of the RC charging path.}
-\os{\newpage}
-
-\item[{\rot\bf Anti-aliasing filter}]~\\[-\lblskip]
-\begin{center}
-\begin{tikzpicture}
-\begin{axis}[width=11cm,height=4.2cm,xmode=log,xmin=0.1,xmax=100,ymin=-60,ymax=5,
-	xlabel={$f$ / Hz},ylabel={$|H|$ / dB},axis lines=left,font=\scriptsize,grid=major,
-	legend style={at={(0.02,0.05)},anchor=south west,font=\tiny}]
-\addplot[rwucyan,thick,domain=0.1:100,samples=100] {-10*log10(1+(x/2.34)^2)};
-\addlegendentry{1st order, $f_c=\SI{2.34}{\hertz}$}
-\addplot[rwuviolet,thick,domain=0.1:100,samples=100] {-10*log10(1+(x/2.34)^4)};
-\addlegendentry{2nd order Butterworth}
-\addplot[black,dashed] coordinates {(2.5,-60) (2.5,5)};
-\addplot[black,dashed] coordinates {(50,-60) (50,5)};
-\node[font=\tiny,anchor=west] at (axis cs:2.6,-50) {$f_s/2$};
-\node[font=\tiny,anchor=east] at (axis cs:48,-50) {\SI{50}{\hertz}};
-\end{axis}
-\end{tikzpicture}
-\end{center}
-\bi
-	\ite pass the wanted signal, attenuate everything above $f_s/2$ below the resolution
-	\ite at \SI{50}{\hertz}: 1st order \SI{-26.6}{\dB} (factor 21), 2nd order \SI{-53}{\dB} (factor 460)
-	\ite the filter must be \textbf{before} the S\&H: after sampling the damage is done
-\ei
-\os{\newpage}
-\end{description}
-
-\designcard{Nyquist \& Anti-aliasing}{%
-\begin{itemize}\itemsep 0pt
-\item sampling theorem: all input components must be below $f_s/2$ (Nyquist frequency)
-\item alias: $f_\mathrm{alias} = |f - k f_s|$, nearest multiple $k f_s$; result lies in $0\ldots f_s/2$
-\item capstone: $f_s = \SI{5}{\hertz}$, \SI{50}{\hertz} hum $\to$ $|50 - 10\cdot 5|\,\si{\hertz} = \SI{0}{\hertz}$: constant offset on every reading
-\item low-pass before the S\&H: $f_c \approx f_s/2$ (capstone \SI{2.5}{\hertz}), e.g.\ RC: $f_c = 1/(2\pi RC)$
-\item required attenuation: interference amplitude $\times |H(f)| < \frac12\,\LSB$ (better $\frac14\,\LSB$)
-\item 1st order: $|H| \approx f_c/f$ (\SI{-20}{\dB}/decade), 2nd order: $(f_c/f)^2$ (\SI{-40}{\dB}/decade)
-\item higher $f_s$ (oversampling) relaxes the filter: more distance between signal band and $f_s/2$
-\end{itemize}}
-\os{\newpage}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\section{Quantization}
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\nsl{The second step is quantization: the continuous voltage range is
-divided into $2^N$ intervals of equal width, and each sample is replaced by
-the number of its interval. The width of the interval is the smallest
-voltage step the converter can resolve; it is called LSB (least
-significant bit), because a change of the input by one LSB changes the
-least significant bit of the output code \cite{kester2005,tietze2008}.\newpage}
-
-\begin{description}
-\item[{\rot\bf Resolution and LSB}]~\\[-\lblskip]
-\keyeq{LSB}{$\displaystyle \LSB = \frac{V_\mathrm{FS}}{2^N}$ \qquad ($V_\mathrm{FS}$: full-scale range, $N$: number of bits)}
-\bi
-	\ite capstone: $N = 3$, $V_\mathrm{FS} = \SI{4}{\volt}$: $\LSB = \SI{0.5}{\volt}$, 8 codes 000 \ldots 111
-	\ite 10 bit, \SI{3.3}{\volt} (microcontroller): \SI{3.2}{\milli\volt}; 16 bit, \SI{5}{\volt}: \SI{76}{\micro\volt}
-	\ite code for an input voltage (our flash converter):\\
-	$\displaystyle D = \left\lfloor \frac{\Vin}{\LSB}\right\rfloor$, \quad limited to $0 \ldots 2^N - 1$
-	\ite back to a voltage: $V_D = D\cdot\LSB$ (lower edge) or $(D+\frac12)\,\LSB$ (bin centre)
-\ei
-\os{\newpage}
-
-\item[{\rot\bf Transfer characteristic}]~\\[-\lblskip]
-\begin{center}
-\begin{tikzpicture}
-\begin{axis}[width=8.4cm,height=5.4cm,xmin=0,xmax=4.2,ymin=0,ymax=7.6,
-	xlabel={$\Vin$ / V},ylabel={code $D$},axis lines=left,font=\scriptsize,
-	xtick={0,0.5,...,4},ytick={0,...,7},
-	yticklabels={000,001,010,011,100,101,110,111},grid=major,grid style={gray!20}]
-\addplot[rwuviolet,very thick,const plot] coordinates {(0,0) (0.5,1) (1,2) (1.5,3) (2,4) (2.5,5) (3,6) (3.5,7) (4.2,7)};
-\addplot[rwucyan,dashed,domain=0:4] {x/0.5};
-\addplot[only marks,mark=o,rwucyandark] coordinates {(0.25,0) (0.75,1) (1.25,2) (1.75,3) (2.25,4) (2.75,5) (3.25,6) (3.75,7)};
-\end{axis}
-\end{tikzpicture}
-\end{center}
-\bi
-	\ite staircase: thresholds at $k\cdot\LSB$ ($k = 1\ldots 7$), the code changes at \SI{0.5}{\volt}, \SI{1.0}{\volt}, \ldots, \SI{3.5}{\volt}
-	\ite circles: bin centres \SI{0.25}{\volt}, \SI{0.75}{\volt}, \ldots, \SI{3.75}{\volt}: safe test points
-\ei
-\os{\newpage}
-
-\item[{\rot\bf Quantization error}]~\\[-\lblskip]
-\begin{center}
-\begin{tikzpicture}
-\begin{axis}[width=8.4cm,height=3.6cm,xmin=0,xmax=4.2,ymin=-0.1,ymax=0.6,
-	xlabel={$\Vin$ / V},ylabel={$\Vin - D\cdot\LSB$ / V},axis lines=left,font=\scriptsize,
-	xtick={0,0.5,...,4},ytick={0,0.25,0.5}]
-\addplot[rwuviolet,thick] coordinates {(0,0) (0.5,0.5) (0.5,0) (1,0.5) (1,0) (1.5,0.5) (1.5,0) (2,0.5) (2,0) (2.5,0.5) (2.5,0) (3,0.5) (3,0) (3.5,0.5) (3.5,0) (4,0.5)};
-\end{axis}
-\end{tikzpicture}
-\end{center}
-\bi
-	\ite with thresholds at $k\cdot\LSB$: error $0 \ldots 1\,\LSB$ (truncation), mean $\frac12\,\LSB$
-	\ite shift all thresholds by $\frac12\,\LSB$ (ladder: $R/2$ at the bottom, $3R/2$ at the top): error $\pm\frac12\,\LSB$
-	\ite or read the code as the bin centre $(D+\frac12)\,\LSB$: also $\pm\frac12\,\LSB$
-\ei
-\nsl{The two variants differ only by a constant offset of half an LSB.
-The capstone uses the simple ladder of eight equal resistors; its
-thresholds are at integer multiples of \SI{0.5}{\volt}. A digital value
-$D$ then means ``the input is between $D\cdot\SI{0.5}{\volt}$ and
-$(D+1)\cdot\SI{0.5}{\volt}$''.}
-\os{\newpage}
-
-\item[{\rot\bf Quantization noise and SNR}]~\\[-\lblskip]
-\bi
-	\ite for a busy signal the error behaves like noise, uniformly distributed over one LSB
-	\bi
-		\itee rms value $\displaystyle V_{q,\mathrm{rms}} = \frac{\LSB}{\sqrt{12}}$
-	\ei
-	\ite full-scale sine: $V_\mathrm{rms} = \frac{V_\mathrm{FS}}{2\sqrt 2} = \frac{2^N\,\LSB}{2\sqrt2}$
-\ei
-\keyeq{Signal-to-noise ratio of an ideal $N$-bit converter}{$\displaystyle \mathrm{SNR} = 20\log_{10}\frac{2^N\sqrt{12}}{2\sqrt 2}\,\mathrm{dB} = 6.02\,N + 1.76\dB$}
-\bi
-	\ite 3 bit: \SI{19.8}{\dB}; 8 bit: \SI{49.9}{\dB}; 12 bit: \SI{74.0}{\dB}; 16 bit: \SI{98.1}{\dB}
-	\ite every additional bit: \SI{6}{\dB} more (factor 2 in amplitude)
-\ei
-\os{\newpage}
-
-\item[{\rot\bf Falstad: quantization made visible}]~\\[-\lblskip]
-\bi
-	\ite 3-bit flash converter (next sections) followed by a 3-bit R-2R DAC
-	\bi
-		\itee the DAC turns the code back into $V_q = D\cdot\SI{0.5}{\volt}$
-	\ei
-	\ite input: triangle \SIrange{0}{4}{\volt}, \SI{0.25}{\hertz}
-	\ite the scope shows $\Vin$ and the staircase $V_q$; the difference is always between \SI{0}{\volt} and \SI{0.5}{\volt}
-	\ite example readings: $\Vin = \SI{1.8}{\volt}$ $\to$ $V_q = \SI{1.5}{\volt}$; $\Vin = \SI{3.98}{\volt}$ $\to$ $V_q = \SI{3.5}{\volt}$
-\ei
-\falstad{quant_error}
-\os{\newpage}
-\end{description}
-
-\designcard{Reference Ladder \& Quantization}{%
-\begin{itemize}\itemsep 0pt
-\item $\LSB = V_\mathrm{FS}/2^N$; capstone: $\SI{4}{\volt}/8 = \SI{0.5}{\volt}$
-\item ladder of $2^N$ equal resistors from $\Vref = V_\mathrm{FS}$ to ground: taps $V_k = k\cdot\Vref/2^N$, $k = 1\ldots 2^N-1$
-\item capstone: $8\times\SI{1}{\kilo\ohm}$ from \SI{4}{\volt}: taps \SI{0.5}{\volt}, \SI{1.0}{\volt}, \ldots, \SI{3.5}{\volt}; $I = \SI{0.5}{\milli\ampere}$
-\item code $D = \lfloor\Vin/\LSB\rfloor$; quantization error $0\ldots 1\,\LSB$; with $R/2$ at the bottom and $3R/2$ at the top: $\pm\frac12\,\LSB$
-\item test points: bin centres $(D+\frac12)\,\LSB$ = \SI{0.25}{\volt}, \SI{0.75}{\volt}, \ldots, \SI{3.75}{\volt}
-\item ladder current $\gg$ comparator input currents; tap resistance $\leq R_\mathrm{total}/4 = \SI{2}{\kilo\ohm}$
-\item reference: stiff voltage source (reference IC + buffer); its error scales all thresholds
-\item SNR of an ideal converter: $6.02\,N + 1.76\dB$
-\end{itemize}}
-\os{\newpage}
+\nsl{Chapter~\ref{ch:SampleHold} delivered a held voltage and the
+rules for sampling and quantization: $f_s > 2B$, $\LSB = V_\mathrm{FS}/2^N$,
+the noise of quantization and jitter, and the gain of oversampling. This
+chapter builds the quantizer. We start with its basic element, the
+comparator, build the flash converter of the capstone, and then look at the
+other architectures: SAR, dual-slope and sigma-delta.\newpage}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{The Comparator}
@@ -727,6 +478,34 @@ step & trial & $V_\mathrm{DAC}$ & $\Vin \geq V_\mathrm{DAC}$?\\
 \ei
 \os{\newpage}
 
+\item[{\rot\bf SAR in a microcontroller: the S\&H is built in}]~\\[-\lblskip]
+\begin{center}
+\begin{tikzpicture}[font=\sffamily\scriptsize,>=Stealth,x=0.9cm,y=0.6cm]
+	\draw[->,thick] (0,3.4) node[above]{timer trigger} -- (0,2.3);
+	\draw[fill=rwucyan!30] (0,1.2) rectangle (3,2.2) node[midway]{sample: $C_S$ tracks $\Vin$};
+	\foreach \k in {0,...,11} \draw[fill=rwuviolet!15] (3+\k*0.6,1.2) rectangle (3.6+\k*0.6,2.2);
+	\node at (6.6,2.6) {12 bit decisions, $C_S$ holds};
+	\draw[->,thick,rwucyandark] (10.4,0.6) node[below]{EOC $\to$ IRQ / DMA} -- (10.4,1.2);
+	\draw[<->] (0,0.8) -- node[below]{$t_\mathrm{samp}$ (programmable)} (3,0.8);
+	\draw[<->] (3,0.8) -- node[below]{$N$ ADC clocks} (10.2,0.8);
+\end{tikzpicture}
+\end{center}
+\bi
+	\ite the capacitor array of the DAC is also the hold capacitor $C_S$ (a few \si{\pico\farad})
+	\ite sampling time: $C_S$ must settle through $R_\mathrm{source} + R_\mathrm{on}$ to $\frac12\,\LSB$:\\
+	$t_\mathrm{samp} \geq (R_\mathrm{source} + R_\mathrm{on})\,C_S\,\ln 2^{N+1}$
+	\ite example: $C_S = \SI{5}{\pico\farad}$, $R_\mathrm{source} + R_\mathrm{on} = \SI{11}{\kilo\ohm}$, 12 bit: $\tau = \SI{55}{\nano\second}$, $t_\mathrm{samp} \geq \SI{0.50}{\micro\second}$
+	\ite then one bit per clock, MSB first; the result is ready after $N$ (+ a few) clocks
+\ei
+\nsl{This is the S\&H of this chapter in miniature, and the same
+acquisition-time formula applies. A source with a high resistance (a
+divider of \SI{100}{\kilo\ohm}, say) needs either a long sampling time, a
+buffer op-amp, or a capacitor of some \si{\nano\farad} directly at the ADC
+pin that delivers the charge for $C_S$. The sampling instant is the end of
+$t_\mathrm{samp}$; with a hardware timer trigger it is as precise as the
+timer clock.}
+\os{\newpage}
+
 \item[{\rot\bf Dual-slope converter}]~\\[-\lblskip]
 \begin{center}
 \begin{circuitikz}[scale=0.72, transform shape]
@@ -788,6 +567,61 @@ filter before sampling.}
 	\ite the loop shapes the quantization noise to high frequencies; a digital low-pass removes it
 	\ite 16 \ldots 24 bit, audio and precision measurement (weighing scales, thermocouples)
 	\ite the digital filter is also the anti-aliasing filter: the analog filter can be simple
+\ei
+\os{\newpage}
+
+\item[{\rot\bf Sigma-delta: the bit stream}]~\\[-\lblskip]
+\bi
+	\ite input $x$ and 1-bit DAC normalised to $0\ldots 1$
+	\ite integrator adds the difference of input and fed-back bit:\\ $u_k = u_{k-1} + x - b_{k-1}$
+	\ite comparator: \quad $b_k = 1$ if $u_k \geq \frac12$, else $b_k = 0$
+\ei
+\begin{center}
+\small
+\begin{tabular}{@{}l*{12}{c}@{}}
+\toprule
+$k$ & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 & 9 & 10 & 11 & 12\\
+\midrule
+$u_k$ ($x = 0.25$) & 0.25 & 0.50 & $-0.25$ & 0 & 0.25 & 0.50 & $-0.25$ & 0 & 0.25 & 0.50 & $-0.25$ & 0\\
+$b_k$ & 0 & \textbf{1} & 0 & 0 & 0 & \textbf{1} & 0 & 0 & 0 & \textbf{1} & 0 & 0\\
+\bottomrule
+\end{tabular}
+\end{center}
+\bi
+	\ite the \textbf{density of ones} equals the input: 1 of 4 $\to$ $x = 0.25$
+	\ite averaging (digital low-pass) over $M$ bits gives a number with resolution $1/M$
+	\ite the integrator remembers every error and corrects it in the next bits
+\ei
+\nsl{The loop keeps the average of the fed-back bits equal to the average
+of the input: if the integrator grows, more ones are sent back, and vice
+versa. A single bit is a very coarse quantizer, but the error of each bit
+is carried on and compensated by the following ones. Averaging the bit
+stream (in practice with a better digital filter) and reducing the rate
+(decimation) yields the multi-bit result.}
+\os{\newpage}
+
+\item[{\rot\bf Sigma-delta: noise shaping}]~\\[-\lblskip]
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=10.5cm,height=4.6cm,xmin=0,xmax=0.5,ymin=0,ymax=4.3,
+	xlabel={$f/f_s$},ylabel={noise density},axis lines=left,font=\scriptsize,
+	xtick={0,0.1,0.2,0.3,0.4,0.5},ytick=\empty,
+	legend style={at={(0.16,0.98)},anchor=north west,draw=none,fill=none,font=\tiny}]
+\fill[rwucyan!30] (axis cs:0,0) rectangle (axis cs:0.04,4.3);
+\addplot[rwugray,thick,domain=0:0.5] {1};
+\addlegendentry{plain oversampling (flat)}
+\addplot[rwuviolet,very thick,domain=0:0.5,samples=100] {4*sin(deg(pi*x))^2};
+\addlegendentry{sigma-delta: shaped}
+\addplot[rwucyandark,thick,dashed] coordinates {(0,3.8) (0.045,3.8) (0.07,0)};
+\addlegendentry{digital low-pass}
+\node[font=\tiny,anchor=south] at (axis cs:0.02,4.3) {band $B$};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\bi
+	\ite the loop pushes the quantization noise to high frequencies, out of the signal band
+	\ite in the band it is far lower than with plain oversampling: 1st order \SI{+9}{\dB} per doubling of OSR (plain: \SI{+3}{\dB})
+	\ite the digital filter removes the shaped noise and also acts as the sharp anti-aliasing filter
 \ei
 \os{\newpage}
 
